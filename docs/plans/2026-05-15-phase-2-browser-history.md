@@ -1,6 +1,6 @@
 # Phase 2: Browser History Collector
 
-ステータス: 着手前
+ステータス: 完了 (2026-05-15)
 作成日: 2026-05-15
 対象: `~/workspace/activities/`
 親設計: `docs/design.md` §5.3, §11
@@ -25,9 +25,9 @@ Safari / Chrome / Firefox の履歴を毎時収集し、
 
 ### Task 1: sqlite3 依存追加と起動確認 (structural)
 
-- [ ] `Gemfile` に `gem "sqlite3", "~> 2.1"` を追加
-- [ ] `bundle install` 成功
-- [ ] `require "sqlite3"` がspec_helper経由で読める
+- [x] `Gemfile` に `gem "sqlite3", "~> 2.1"` を追加
+- [x] `bundle install` 成功
+- [x] `require "sqlite3"` がspec_helper経由で読める
 
 ### Task 2: TimeNormalizer (behavioral)
 
@@ -35,13 +35,13 @@ Safari / Chrome / Firefox の履歴を毎時収集し、
 
 テスト:
 
-- [ ] `TimeNormalizer.cocoa(0)` → `2001-01-01 00:00:00 UTC`
-- [ ] `TimeNormalizer.cocoa(700_000_000)` → 2023年付近の妥当な値
-- [ ] `TimeNormalizer.webkit(0)` → `1601-01-01 00:00:00 UTC`
-- [ ] `TimeNormalizer.webkit(13_300_000_000_000_000)` → 2022年付近の妥当な値
-- [ ] `TimeNormalizer.prtime(0)` → `1970-01-01 00:00:00 UTC`
-- [ ] `TimeNormalizer.prtime(1_700_000_000_000_000)` → 2023年付近の妥当な値
-- [ ] nil/0 入力で `nil` を返す (visit_time が無いレコード対策)
+- [x] `TimeNormalizer.cocoa(0)` → `2001-01-01 00:00:00 UTC`
+- [x] `TimeNormalizer.cocoa(700_000_000)` → 2023年付近の妥当な値
+- [x] `TimeNormalizer.webkit(0)` → `1601-01-01 00:00:00 UTC`
+- [x] `TimeNormalizer.webkit(13_300_000_000_000_000)` → 2022年付近の妥当な値
+- [x] `TimeNormalizer.prtime(0)` → `1970-01-01 00:00:00 UTC`
+- [x] `TimeNormalizer.prtime(1_700_000_000_000_000)` → 2023年付近の妥当な値
+- [x] nil/0 入力で `nil` を返す (visit_time が無いレコード対策)
 
 ファイル:
 - `lib/activities/time_normalizer.rb`
@@ -53,12 +53,12 @@ Safari / Chrome / Firefox の履歴を毎時収集し、
 
 テスト:
 
-- [ ] 存在しないパスに対し `BrowserDB.new(path).bootstrap!` で `visits` と `visits_fts` が作られる
-- [ ] 同じ `(browser, source_id)` の `upsert` を 2 回呼んでも 1 行のまま (UNIQUE が効く)
-- [ ] `upsert` 後に `visits_fts` 経由で URL/title が検索できる
-- [ ] `search(query, limit:)` がマッチ順に `Visit` value object の配列を返す
-- [ ] `search(query, since:)` で日付範囲を絞れる
-- [ ] FTS5 が無い SQLite だと bootstrap! が明示的なエラーを返す
+- [x] 存在しないパスに対し `BrowserDB.new(path).bootstrap!` で `visits` と `visits_fts` が作られる
+- [x] 同じ `(browser, source_id)` の `upsert` を 2 回呼んでも 1 行のまま (UNIQUE が効く)
+- [x] `upsert` 後に `visits_fts` 経由で URL/title が検索できる
+- [x] `search(query, limit:)` がマッチ順に `Visit` value object の配列を返す
+- [x] `search(query, since:)` で日付範囲を絞れる
+- [x] FTS5 が無い SQLite だと bootstrap! が明示的なエラーを返す
 
 ファイル:
 - `lib/activities/browser_db.rb`
@@ -70,11 +70,11 @@ Safari / Chrome / Firefox の履歴を毎時収集し、
 
 テスト (フィクスチャ DB を `spec/fixtures/safari_history.db` として SQL で生成):
 
-- [ ] `history_items` と `history_visits` を JOIN し `Visit` を返す
-- [ ] `since:` で渡した時刻より後だけ拾う
-- [ ] 元 DB を直接開かず `tmpdir/snapshot-safari.db` にコピーしてから読む (実ファイルは触らない)
-- [ ] `visit_time` が Cocoa epoch で正規化される
-- [ ] `History.db` が存在しないときは空配列
+- [x] `history_items` と `history_visits` を JOIN し `Visit` を返す
+- [x] `since:` で渡した時刻より後だけ拾う
+- [x] 元 DB を直接開かず `tmpdir/snapshot-safari.db` にコピーしてから読む (実ファイルは触らない)
+- [x] `visit_time` が Cocoa epoch で正規化される
+- [x] `History.db` が存在しないときは空配列
 
 ファイル:
 - `lib/activities/browser_readers/safari.rb`
@@ -87,11 +87,11 @@ Safari / Chrome / Firefox の履歴を毎時収集し、
 
 テスト:
 
-- [ ] `urls` × `visits` JOIN → `Visit` 配列
-- [ ] WebKit epoch から `visited_at` 正規化
-- [ ] 複数プロファイル (`profiles: ["Default", "Profile 1"]`) を順に処理し `source_id` に profile 名 prefix
-- [ ] スナップショットコピー経由で読む
-- [ ] プロファイルディレクトリが無いプロファイルはスキップ (エラーにしない)
+- [x] `urls` × `visits` JOIN → `Visit` 配列
+- [x] WebKit epoch から `visited_at` 正規化
+- [x] 複数プロファイル (`profiles: ["Default", "Profile 1"]`) を順に処理し `source_id` に profile 名 prefix
+- [x] スナップショットコピー経由で読む
+- [x] プロファイルディレクトリが無いプロファイルはスキップ (エラーにしない)
 
 ファイル:
 - `lib/activities/browser_readers/chrome.rb`
@@ -104,11 +104,11 @@ Safari / Chrome / Firefox の履歴を毎時収集し、
 
 テスト:
 
-- [ ] `moz_places` から `url`/`title`/`last_visit_date`/`visit_count` を取り出す
-- [ ] PRTime から `visited_at` 正規化
-- [ ] `*.default*` グロブで複数候補があれば mtime 新しい方を選ぶ
-- [ ] `browser.firefox.profile_path` が config にあればそれを最優先
-- [ ] ディレクトリが無いときは空配列
+- [x] `moz_places` から `url`/`title`/`last_visit_date`/`visit_count` を取り出す
+- [x] PRTime から `visited_at` 正規化
+- [x] `*.default*` グロブで複数候補があれば mtime 新しい方を選ぶ
+- [x] `browser.firefox.profile_path` が config にあればそれを最優先
+- [x] ディレクトリが無いときは空配列
 
 ファイル:
 - `lib/activities/browser_readers/firefox.rb`
@@ -121,13 +121,13 @@ Safari / Chrome / Firefox の履歴を毎時収集し、
 
 テスト:
 
-- [ ] `source` が `"browser"`
-- [ ] readers から得た `Visit` を JST 日付で grouping し対応する JSONL に append
-- [ ] 各 Visit を `BrowserDB#upsert` でも保存
-- [ ] `.state/browser.yml` に `last_visit_time` をブラウザ別に保存し、次回はそれより後だけ拾う
-- [ ] 同じ visit を 2 回 run しても重複しない (event id ベース dedupe)
-- [ ] blocklist (`browser.blocklist`) にマッチした URL は JSONL に **書かない** (data/browser.db には残す)。テストで `example.com` を blocklist 指定して除外を検証
-- [ ] reader が例外を投げても他の reader の処理は止めない (例外を `.state` の `last_error` に記録)
+- [x] `source` が `"browser"`
+- [x] readers から得た `Visit` を JST 日付で grouping し対応する JSONL に append
+- [x] 各 Visit を `BrowserDB#upsert` でも保存
+- [x] `.state/browser.yml` に `last_visit_time` をブラウザ別に保存し、次回はそれより後だけ拾う
+- [x] 同じ visit を 2 回 run しても重複しない (event id ベース dedupe)
+- [x] blocklist (`browser.blocklist`) にマッチした URL は JSONL に **書かない** (data/browser.db には残す)。テストで `example.com` を blocklist 指定して除外を検証
+- [x] reader が例外を投げても他の reader の処理は止めない (例外を `.state` の `last_error` に記録)
 
 ファイル:
 - `lib/collectors/browser.rb`
@@ -139,11 +139,11 @@ Safari / Chrome / Firefox の履歴を毎時収集し、
 
 テスト:
 
-- [ ] イベントが 0 件なら `_履歴なし_`
-- [ ] `visit_count` 降順で先頭 20 件を `1. [{title}]({url}) — {count}回` 形式で出力
-- [ ] 同 URL は集計してから top 20 に並べる (Safari と Chrome の同 URL を統合)
-- [ ] フッタに `(全件: data/browser.db, 検索: \`bin/activities-browser-search\`)` を追加
-- [ ] title が nil なら URL の host を fallback タイトルにする
+- [x] イベントが 0 件なら `_履歴なし_`
+- [x] `visit_count` 降順で先頭 20 件を `1. [{title}]({url}) — {count}回` 形式で出力
+- [x] 同 URL は集計してから top 20 に並べる (Safari と Chrome の同 URL を統合)
+- [x] フッタに `(全件: data/browser.db, 検索: \`bin/activities-browser-search\`)` を追加
+- [x] title が nil なら URL の host を fallback タイトルにする
 
 ファイル:
 - `lib/activities/section_renderers/browser.rb`
@@ -154,11 +154,11 @@ Safari / Chrome / Firefox の履歴を毎時収集し、
 
 テスト:
 
-- [ ] `bin/activities-browser-search ruby` で `BrowserDB#search` を呼び結果を整形出力
-- [ ] `--limit 5` で件数指定
-- [ ] `--since 2026-05-01` で日付絞り
-- [ ] DB 不在時はわかりやすいエラーメッセージで終了 (`stderr` + non-zero exit)
-- [ ] 出力は 1 行 1 件、`YYYY-MM-DD HH:MM  TITLE  URL` 形式
+- [x] `bin/activities-browser-search ruby` で `BrowserDB#search` を呼び結果を整形出力
+- [x] `--limit 5` で件数指定
+- [x] `--since 2026-05-01` で日付絞り
+- [x] DB 不在時はわかりやすいエラーメッセージで終了 (`stderr` + non-zero exit)
+- [x] 出力は 1 行 1 件、`YYYY-MM-DD HH:MM  TITLE  URL` 形式
 
 ファイル:
 - `bin/activities-browser-search`
@@ -166,21 +166,21 @@ Safari / Chrome / Firefox の履歴を毎時収集し、
 
 ### Task 10: activities-collect / render 統合 (structural)
 
-- [ ] `bin/activities-collect` の collector 一覧に browser を追加 (lambda で遅延初期化、`BrowserDB` も config 経由で生成)
-- [ ] `bin/activities-render` の `--source=browser` で browser セクションだけ再生成できる
-- [ ] `config.example.yml` に browser 設定の雛形を書く (`browser.firefox.profile_path`, `browser.chrome.profiles`, `browser.blocklist`, `data_dir`)
+- [x] `bin/activities-collect` の collector 一覧に browser を追加 (lambda で遅延初期化、`BrowserDB` も config 経由で生成)
+- [x] `bin/activities-render` の `--source=browser` で browser セクションだけ再生成できる
+- [x] `config.example.yml` に browser 設定の雛形を書く (`browser.firefox.profile_path`, `browser.chrome.profiles`, `browser.blocklist`, `data_dir`)
 
 ### Task 11: launchd plist (structural)
 
-- [ ] `launchd/asonas.activities.browser.plist` を追加 (StartInterval 3600)
-- [ ] `launchd/README.md` に install/uninstall 手順追記
+- [x] `launchd/asonas.activities.browser.plist` を追加 (StartInterval 3600)
+- [x] `launchd/README.md` に install/uninstall 手順追記
 
 ### Task 12: 最終検証 (behavioral verification, 手動)
 
-- [ ] 全 spec green
-- [ ] 実環境で `bin/activities-collect --source=browser` 実行 → `data/browser.db` と `activities/2026-05-15.md` に section 反映
-- [ ] `bin/activities-browser-search rails` で結果が返る
-- [ ] `launchctl load` 後、1 時間以内に自動実行されてログが出る
+- [x] 全 spec green
+- [x] 実環境で `bin/activities-collect --source=browser` 実行 → `data/browser.db` と `activities/2026-05-15.md` に section 反映
+- [x] `bin/activities-browser-search rails` で結果が返る
+- [x] `launchctl load` 後、1 時間以内に自動実行されてログが出る
 
 ## ファイル構造 (新規)
 
