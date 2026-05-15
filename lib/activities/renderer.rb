@@ -1,0 +1,46 @@
+# frozen_string_literal: true
+
+require "pathname"
+require "activities/event"
+require "activities/vault_writer"
+require "activities/section_renderers/github"
+require "activities/section_renderers/claude_code"
+
+module Activities
+  class Renderer
+    SECTION_RENDERERS = {
+      "github" => SectionRenderers::GitHub,
+      "claude_code" => SectionRenderers::ClaudeCode
+    }.freeze
+
+    def initialize(cache_root:, vault_root:)
+      @cache_root = Pathname.new(cache_root)
+      @vault_writer = VaultWriter.new(vault_root: vault_root)
+    end
+
+    def render(date:, sources: SECTION_RENDERERS.keys, now: Time.now)
+      sources.each do |source|
+        klass = SECTION_RENDERERS.fetch(source) { raise ArgumentError, "unknown source: #{source}" }
+        events = load_events(source, date)
+        body = klass.new.render(events)
+        @vault_writer.upsert_section(date: date, source: source, body: body, now: now)
+      end
+    end
+
+    private
+
+    def load_events(source, date)
+      file = @cache_root.join(source, "#{date.strftime('%Y-%m-%d')}.jsonl")
+      return [] unless file.exist?
+
+      seen = {}
+      file.each_line do |line|
+        next if line.strip.empty?
+
+        ev = Event.from_jsonl(line)
+        seen[ev.id] = ev
+      end
+      seen.values
+    end
+  end
+end
