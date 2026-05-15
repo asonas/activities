@@ -1,0 +1,3 @@
+# Copy to config.yml and edit
+vault_path: "~/Documents/asonas/activities"
+# code_root: defaults to the activities project root
