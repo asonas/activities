@@ -1,0 +1,47 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+
+require "optparse"
+require "time"
+require "pathname"
+require "uri"
+require "activities/config"
+require "activities/browser_db"
+
+options = { limit: 20, since: nil, config_path: nil }
+parser = OptionParser.new do |o|
+  o.banner = "Usage: activities-browser-search QUERY [options]"
+  o.on("--limit N", Integer) { |v| options[:limit] = v }
+  o.on("--since YYYY-MM-DD") { |v| options[:since] = Time.parse("#{v}T00:00:00+09:00") }
+  o.on("--config PATH") { |v| options[:config_path] = v }
+end
+parser.parse!
+
+query = ARGV.shift
+if query.nil? || query.empty?
+  warn parser.help
+  exit 1
+end
+
+config_path = options[:config_path] || Pathname.new(__dir__).parent.join("config.yml")
+config = Activities::Config.load(config_path)
+
+db_path = config.data_dir.join("browser.db")
+unless db_path.file?
+  warn "error: browser.db not found at #{db_path}"
+  exit 1
+end
+
+db = Activities::BrowserDB.new(db_path)
+results = db.search(query, limit: options[:limit], since: options[:since])
+
+results.each do |visit|
+  timestamp = visit.visited_at.getlocal.strftime("%Y-%m-%d %H:%M")
+  title = visit.title
+  if title.nil? || title.empty?
+    title = URI.parse(visit.url).host rescue visit.url
+  end
+  puts "#{timestamp}  #{title}  #{visit.url}"
+end
