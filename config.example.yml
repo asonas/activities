@@ -1,3 +1,21 @@
 # Copy to config.yml and edit
 vault_path: "~/Documents/asonas/activities"
 # code_root: defaults to the activities project root
+# data_dir: defaults to <code_root>/data (where browser.db lives)
+
+browser:
+  safari:
+    history_path: "~/Library/Safari/History.db"
+  chrome:
+    user_data_dir: "~/Library/Application Support/Google/Chrome"
+    profiles:
+      - Default
+      # - "Profile 1"
+  firefox:
+    profiles_dir: "~/Library/Application Support/Firefox/Profiles"
+    # profile_path: "~/Library/Application Support/Firefox/Profiles/abcd1234.default-release/places.sqlite"
+  blocklist:
+    # Host substrings; URLs whose host contains any of these are skipped in
+    # the Markdown output (but still kept in data/browser.db for archival).
+    - localhost
+    # - example.corp
