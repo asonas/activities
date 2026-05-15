@@ -1,0 +1,48 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+
+require "optparse"
+require "pathname"
+require "date"
+require "time"
+require "activities/config"
+require "activities/renderer"
+require "collectors/claude_code"
+require "collectors/github"
+
+options = { sources: nil, config_path: nil, render: true }
+OptionParser.new do |o|
+  o.banner = "Usage: activities-collect [options]"
+  o.on("--source NAME (repeatable)") { |v| (options[:sources] ||= []) << v }
+  o.on("--config PATH") { |v| options[:config_path] = v }
+  o.on("--no-render") { options[:render] = false }
+end.parse!
+
+config_path = options[:config_path] || Pathname.new(__dir__).parent.join("config.yml")
+config = Activities::Config.load(config_path)
+
+cache_root = config.code_root.join(".cache")
+state_root = config.code_root.join(".state")
+
+collectors = {
+  "claude_code" => -> { Collectors::ClaudeCode.new(cache_root: cache_root, state_root: state_root) },
+  "github" => lambda {
+    token = ENV.fetch("GITHUB_TOKEN") { `gh auth token`.strip }
+    Collectors::GitHub.new(cache_root: cache_root, state_root: state_root, user: ENV.fetch("GITHUB_USER", "asonas"), token: token)
+  }
+}
+
+selected = options[:sources] || collectors.keys
+selected.each do |name|
+  factory = collectors.fetch(name) { raise "unknown source: #{name}" }
+  factory.call.run(now: Time.now)
+  puts "Collected: #{name}"
+end
+
+if options[:render]
+  renderer = Activities::Renderer.new(cache_root: cache_root, vault_root: config.vault_path)
+  renderer.render(date: Date.today, sources: selected, now: Time.now)
+  puts "Rendered: #{selected.join(', ')}"
+end
