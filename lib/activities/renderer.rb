@@ -5,12 +5,14 @@ require "activities/event"
 require "activities/vault_writer"
 require "activities/section_renderers/github"
 require "activities/section_renderers/claude_code"
+require "activities/section_renderers/browser"
 
 module Activities
   class Renderer
     SECTION_RENDERERS = {
       "github" => SectionRenderers::GitHub,
-      "claude_code" => SectionRenderers::ClaudeCode
+      "claude_code" => SectionRenderers::ClaudeCode,
+      "browser" => SectionRenderers::Browser
     }.freeze
 
     def initialize(cache_root:, vault_root:)
