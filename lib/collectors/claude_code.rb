@@ -17,7 +17,7 @@ module Collectors
 
     def run(now: Time.now)
       today = now.getlocal.strftime("%Y-%m-%d")
-      seen_ids = load_seen_ids
+      seen_ids = load_seen_ids(today)
       new_events = []
 
       Dir.glob(@claude_projects_root.join("*/sessions-index.json")).each do |index_path|
@@ -53,15 +53,16 @@ module Collectors
 
     private
 
-    def load_seen_ids
-      ids = Set.new
-      Dir.glob(@cache_root.join(source, "*.jsonl")).each do |path|
-        File.foreach(path) do |line|
-          next if line.strip.empty?
+    def load_seen_ids(today)
+      path = @cache_root.join(source, "#{today}.jsonl")
+      return Set.new unless path.exist?
 
-          h = JSON.parse(line)
-          ids << h["id"]
-        end
+      ids = Set.new
+      File.foreach(path) do |line|
+        next if line.strip.empty?
+
+        h = JSON.parse(line)
+        ids << h["id"]
       end
       ids
     end
