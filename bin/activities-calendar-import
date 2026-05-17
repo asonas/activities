@@ -1,0 +1,61 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+
+require "optparse"
+require "date"
+require "time"
+require "json"
+require "pathname"
+require "activities/config"
+
+options = { date: Date.today, config_path: nil }
+OptionParser.new do |o|
+  o.banner = "Usage: activities-calendar-import [options] < events.json"
+  o.on("--date YYYY-MM-DD") { |v| options[:date] = Date.parse(v) }
+  o.on("--config PATH") { |v| options[:config_path] = v }
+end.parse!
+
+config_path = options[:config_path] || Pathname.new(__dir__).parent.join("config.yml")
+config = Activities::Config.load(config_path)
+
+events = JSON.parse($stdin.read)
+
+def declined_by_self?(event)
+  Array(event["attendees"]).any? { |a| a["self"] && a["responseStatus"] == "declined" }
+end
+
+def to_event_hash(event)
+  start_obj = event.fetch("start")
+  end_obj = event["end"] || {}
+  all_day = !start_obj.key?("dateTime")
+
+  raw_start = start_obj["dateTime"] || start_obj["date"]
+  raw_end = end_obj["dateTime"] || end_obj["date"]
+  ts = all_day ? Time.parse("#{start_obj['date']} 00:00:00 +0900").iso8601 : raw_start
+
+  {
+    "id" => "calendar:event:#{event.fetch('id')}",
+    "source" => "calendar",
+    "kind" => "event",
+    "ts" => ts,
+    "title" => event["summary"],
+    "url" => event["htmlLink"],
+    "attrs" => {
+      "start" => raw_start,
+      "end" => raw_end,
+      "all_day" => all_day
+    }
+  }
+end
+
+cache_path = config.code_root.join(".cache/calendar/#{options[:date].strftime('%Y-%m-%d')}.jsonl")
+cache_path.parent.mkpath
+
+filtered = events.reject { |e| declined_by_self?(e) }
+File.open(cache_path, "w") do |f|
+  filtered.each { |e| f.puts(JSON.dump(to_event_hash(e))) }
+end
+
+puts "Imported #{filtered.size} event(s) to #{cache_path}"
