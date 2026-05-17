@@ -6,10 +6,12 @@ require "activities/vault_writer"
 require "activities/section_renderers/github"
 require "activities/section_renderers/claude_code"
 require "activities/section_renderers/browser"
+require "activities/section_renderers/calendar"
 
 module Activities
   class Renderer
     SECTION_RENDERERS = {
+      "calendar" => SectionRenderers::Calendar,
       "github" => SectionRenderers::GitHub,
       "claude_code" => SectionRenderers::ClaudeCode,
       "browser" => SectionRenderers::Browser
