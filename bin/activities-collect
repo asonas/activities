@@ -12,6 +12,8 @@ require "activities/renderer"
 require "collectors/claude_code"
 require "collectors/github"
 require "collectors/browser"
+require "collectors/bluesky"
+require "activities/bluesky_runner"
 require "activities/browser_readers/safari"
 require "activities/browser_readers/chrome"
 require "activities/browser_readers/firefox"
@@ -56,6 +58,20 @@ collectors = {
       data_dir: config.data_dir,
       readers: { safari: safari, chrome: chrome, firefox: firefox },
       blocklist: bc["blocklist"] || []
+    )
+  },
+  "bluesky" => lambda {
+    bs = config.bluesky
+    runner = Activities::BlueskyRunner.new(
+      tempest_repo: File.expand_path(bs.fetch("tempest_repo")),
+      handle: bs["handle"]
+    )
+    Collectors::Bluesky.new(
+      cache_root: cache_root,
+      state_root: state_root,
+      runner: runner,
+      backfill_window_days: bs.fetch("backfill_window_days", 7),
+      page_size: bs.fetch("page_size", 100)
     )
   }
 }

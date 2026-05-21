@@ -7,6 +7,7 @@ require "activities/section_renderers/github"
 require "activities/section_renderers/claude_code"
 require "activities/section_renderers/browser"
 require "activities/section_renderers/calendar"
+require "activities/section_renderers/bluesky"
 
 module Activities
   class Renderer
@@ -14,7 +15,8 @@ module Activities
       "calendar" => SectionRenderers::Calendar,
       "github" => SectionRenderers::GitHub,
       "claude_code" => SectionRenderers::ClaudeCode,
-      "browser" => SectionRenderers::Browser
+      "browser" => SectionRenderers::Browser,
+      "bluesky" => SectionRenderers::Bluesky
     }.freeze
 
     def initialize(cache_root:, vault_root:)

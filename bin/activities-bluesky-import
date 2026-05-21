@@ -1,0 +1,101 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+
+require "optparse"
+require "date"
+require "time"
+require "pathname"
+require "fileutils"
+require "activities/config"
+require "activities/bluesky_runner"
+require "activities/event"
+require "collectors/bluesky"
+
+options = { since: nil, until_at: nil, config_path: nil, reset_state: false }
+OptionParser.new do |o|
+  o.banner = "Usage: activities-bluesky-import [options]"
+  o.on("--since YYYY-MM-DD") { |v| options[:since] = Time.parse("#{v} 00:00:00 +0900") }
+  o.on("--until YYYY-MM-DD") { |v| options[:until_at] = Time.parse("#{v} 23:59:59 +0900") }
+  o.on("--config PATH") { |v| options[:config_path] = v }
+  o.on("--reset-state") { options[:reset_state] = true }
+end.parse!
+
+config_path = options[:config_path] || Pathname.new(__dir__).parent.join("config.yml")
+config = Activities::Config.load(config_path)
+
+cache_root = config.code_root.join(".cache")
+state_root = config.code_root.join(".state")
+
+if options[:reset_state]
+  state_file = state_root.join("bluesky.yml")
+  state_file.delete if state_file.exist?
+  puts "Reset state: #{state_file}"
+end
+
+bs = config.bluesky
+runner = Activities::BlueskyRunner.new(
+  tempest_repo: File.expand_path(bs.fetch("tempest_repo")),
+  handle: bs["handle"]
+)
+
+since = options[:since]
+until_at = options[:until_at] || Time.now
+limit = bs.fetch("page_size", 100)
+
+if since
+  posts = runner.feed_me(since: since, until_at: until_at, limit: limit)
+  events = posts.filter_map do |p|
+    uri = p.fetch("uri")
+    ts = Time.iso8601(p.fetch("created_at"))
+    kind = p["reply"] ? "reply" : "post"
+    handle = p.dig("author", "handle")
+    rkey = uri.split("/").last
+    Activities::Event.new(
+      id: "bluesky:post:#{uri}",
+      source: "bluesky",
+      kind: kind,
+      ts: ts,
+      title: nil,
+      url: "https://bsky.app/profile/#{handle}/post/#{rkey}",
+      attrs: {
+        "uri" => uri,
+        "cid" => p["cid"],
+        "handle" => handle,
+        "did" => p.dig("author", "did"),
+        "text" => p["text"],
+        "langs" => p["langs"] || [],
+        "reply_parent_uri" => p.dig("reply", "parent", "uri"),
+        "reply_root_uri" => p.dig("reply", "root", "uri"),
+        "links" => Array(p["facets"]).filter_map { |f| f["uri"] if f["kind"] == "link" },
+        "embed_kind" => p.dig("embed", "kind"),
+        "like_count" => p["like_count"] || 0,
+        "repost_count" => p["repost_count"] || 0,
+        "reply_count" => p["reply_count"] || 0
+      }
+    )
+  end
+
+  events.group_by { |e| e.ts.getlocal.strftime("%Y-%m-%d") }.each do |date_str, group|
+    path = cache_root.join("bluesky", "#{date_str}.jsonl")
+    path.parent.mkpath
+    existing_ids = path.exist? ? path.each_line.filter_map { |l| s = l.strip; s.empty? ? nil : JSON.parse(s).fetch("id") } : []
+    File.open(path, "a") do |f|
+      group.reject { |e| existing_ids.include?(e.id) }.each { |e| f.puts(e.to_jsonl) }
+    end
+  end
+
+  puts "Imported #{events.size} events without touching state (since=#{since.iso8601}, until=#{until_at.iso8601})"
+else
+  # No --since: behave like state-based collect
+  collector = Collectors::Bluesky.new(
+    cache_root: cache_root,
+    state_root: state_root,
+    runner: runner,
+    backfill_window_days: bs.fetch("backfill_window_days", 7),
+    page_size: limit
+  )
+  collector.run(now: until_at)
+  puts "Imported via state-based collect (until=#{until_at.iso8601})"
+end

@@ -19,3 +19,13 @@ browser:
     # the Markdown output (but still kept in data/browser.db for archival).
     - localhost
     # - example.corp
+
+bluesky:
+  # Path to the local tempest CLI checkout. activities calls
+  # `bundle exec exe/tempest feed me --format=json` from this directory.
+  tempest_repo: "~/ghq/github.com/asonas/tempest"
+  # Override which account to query (default: tempest's default account).
+  # handle: "ason.as"
+  page_size: 100
+  # When .state/bluesky.yml has no last_indexed_at, look back this many days.
+  backfill_window_days: 7
