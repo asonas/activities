@@ -8,15 +8,8 @@ require "pathname"
 require "date"
 require "time"
 require "activities/config"
+require "activities/collector_registry"
 require "activities/renderer"
-require "collectors/claude_code"
-require "collectors/github"
-require "collectors/browser"
-require "collectors/bluesky"
-require "activities/bluesky_runner"
-require "activities/browser_readers/safari"
-require "activities/browser_readers/chrome"
-require "activities/browser_readers/firefox"
 
 options = { sources: nil, config_path: nil, render: true }
 OptionParser.new do |o|
@@ -29,52 +22,7 @@ end.parse!
 config_path = options[:config_path] || Pathname.new(__dir__).parent.join("config.yml")
 config = Activities::Config.load(config_path)
 
-cache_root = config.code_root.join(".cache")
-state_root = config.code_root.join(".state")
-
-collectors = {
-  "claude_code" => -> { Collectors::ClaudeCode.new(cache_root: cache_root, state_root: state_root) },
-  "github" => lambda {
-    token = ENV.fetch("GITHUB_TOKEN") { `gh auth token`.strip }
-    Collectors::GitHub.new(cache_root: cache_root, state_root: state_root, user: ENV.fetch("GITHUB_USER", "asonas"), token: token)
-  },
-  "browser" => lambda {
-    bc = config.browser
-    safari = Activities::BrowserReaders::Safari.new(
-      history_path: Pathname.new(File.expand_path(bc.dig("safari", "history_path")))
-    )
-    chrome = Activities::BrowserReaders::Chrome.new(
-      user_data_dir: Pathname.new(File.expand_path(bc.dig("chrome", "user_data_dir"))),
-      profiles: bc.dig("chrome", "profiles") || ["Default"]
-    )
-    firefox_profile_path = bc.dig("firefox", "profile_path")
-    firefox = Activities::BrowserReaders::Firefox.new(
-      profiles_dir: Pathname.new(File.expand_path(bc.dig("firefox", "profiles_dir"))),
-      profile_path: firefox_profile_path && Pathname.new(File.expand_path(firefox_profile_path))
-    )
-    Collectors::Browser.new(
-      cache_root: cache_root,
-      state_root: state_root,
-      data_dir: config.data_dir,
-      readers: { safari: safari, chrome: chrome, firefox: firefox },
-      blocklist: bc["blocklist"] || []
-    )
-  },
-  "bluesky" => lambda {
-    bs = config.bluesky
-    runner = Activities::BlueskyRunner.new(
-      tempest_repo: File.expand_path(bs.fetch("tempest_repo")),
-      handle: bs["handle"]
-    )
-    Collectors::Bluesky.new(
-      cache_root: cache_root,
-      state_root: state_root,
-      runner: runner,
-      backfill_window_days: bs.fetch("backfill_window_days", 7),
-      page_size: bs.fetch("page_size", 100)
-    )
-  }
-}
+collectors = Activities::CollectorRegistry.build(config)
 
 selected = options[:sources] || collectors.keys
 selected.each do |name|
@@ -84,6 +32,7 @@ selected.each do |name|
 end
 
 if options[:render]
+  cache_root = config.code_root.join(".cache")
   renderer = Activities::Renderer.new(cache_root: cache_root, vault_root: config.vault_path)
   renderer.render(date: Date.today, sources: selected, now: Time.now)
   puts "Rendered: #{selected.join(', ')}"
