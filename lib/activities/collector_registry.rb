@@ -9,6 +9,7 @@ require "collectors/claude_code"
 require "collectors/github"
 require "collectors/browser"
 require "collectors/bluesky"
+require "collectors/scrapbox"
 
 module Activities
   module CollectorRegistry
@@ -63,6 +64,16 @@ module Activities
             runner: runner,
             backfill_window_days: bs.fetch("backfill_window_days", 7),
             page_size: bs.fetch("page_size", 100)
+          )
+        },
+        "scrapbox" => lambda {
+          sc = config.scrapbox
+          Collectors::Scrapbox.new(
+            cache_root: cache_root,
+            state_root: state_root,
+            project: sc.fetch("project"),
+            backfill_window_days: sc.fetch("backfill_window_days", 7),
+            page_size: sc.fetch("page_size", 100)
           )
         }
       }
