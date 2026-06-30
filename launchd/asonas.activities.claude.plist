@@ -8,14 +8,14 @@
   <array>
     <string>/bin/zsh</string>
     <string>-lc</string>
-    <string>cd /Users/asonas/workspace/activities &amp;&amp; mise exec -- bundle exec bin/activities-collect --source claude_code</string>
+    <string>cd /Users/asonas/ghq/github.com/asonas/activities &amp;&amp; mise exec -- bundle exec bin/activities-collect --source claude_code</string>
   </array>
   <key>StartInterval</key>
   <integer>1800</integer>
   <key>StandardOutPath</key>
-  <string>/Users/asonas/workspace/activities/.state/launchd-claude.log</string>
+  <string>/Users/asonas/ghq/github.com/asonas/activities/.state/launchd-claude.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/asonas/workspace/activities/.state/launchd-claude.err</string>
+  <string>/Users/asonas/ghq/github.com/asonas/activities/.state/launchd-claude.err</string>
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key>
