@@ -108,14 +108,14 @@ RSpec.describe "bin/activities-calendar-import" do
           "summary" => "断った会議",
           "start" => { "dateTime" => "2026-05-17T10:00:00+09:00" },
           "end" => { "dateTime" => "2026-05-17T10:30:00+09:00" },
-          "attendees" => [{ "email" => "asonas@ivry.jp", "self" => true, "responseStatus" => "declined" }]
+          "attendees" => [{ "email" => "user@example.com", "self" => true, "responseStatus" => "declined" }]
         },
         {
           "id" => "keep",
           "summary" => "出る会議",
           "start" => { "dateTime" => "2026-05-17T11:00:00+09:00" },
           "end" => { "dateTime" => "2026-05-17T11:30:00+09:00" },
-          "attendees" => [{ "email" => "asonas@ivry.jp", "self" => true, "responseStatus" => "accepted" }]
+          "attendees" => [{ "email" => "user@example.com", "self" => true, "responseStatus" => "accepted" }]
         }
       ]
       _, stderr, status = run_cli("--date", "2026-05-17", stdin: JSON.dump(events), config: config)
