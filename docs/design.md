@@ -131,6 +131,8 @@ tags: [activity]
 
 各ソースは `<!-- BEGIN: X -->` 〜 `<!-- END: X -->` で囲む。collectorはマーカー間のみを置換し、外側のユーザー手書き追記には触れない。
 
+Vaultは Obsidian Sync で複数のマシンに共有される。そのマシンでしか見えない `claude_code` と `browser` は、マシンごとの `<!-- BEGIN: X@<マシン名> -->` に書き、見出しにもマシン名を付ける。マシン名はホスト名から作り、`VAULT_HOST` で上書きできる（yarukoto・save-conversation と共通）。マシン名の無い古いセクションは、そのマシンが最初に書く時に置き換える。アカウント単位の `github`、`calendar`、`bluesky`、`scrapbox` は1つのセクションのまま。
+
 セクション順序:
 
 1. `calendar` — その日の予定一覧 (テーブル)

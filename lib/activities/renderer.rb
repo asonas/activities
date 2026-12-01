@@ -3,6 +3,7 @@
 require "pathname"
 require "activities/event"
 require "activities/vault_writer"
+require "activities/host"
 require "activities/section_renderers/github"
 require "activities/section_renderers/claude_code"
 require "activities/section_renderers/browser"
@@ -21,9 +22,14 @@ module Activities
       "scrapbox" => SectionRenderers::Scrapbox
     }.freeze
 
-    def initialize(cache_root:, vault_root:)
+    # Sources read from this machine only. Each machine writes its own
+    # section, so machines sharing the vault do not replace each other's.
+    LOCAL_SOURCES = %w[claude_code browser].freeze
+
+    def initialize(cache_root:, vault_root:, host: Host.name)
       @cache_root = Pathname.new(cache_root)
       @vault_writer = VaultWriter.new(vault_root: vault_root)
+      @host = host
     end
 
     def render(date:, sources: SECTION_RENDERERS.keys, now: Time.now)
@@ -31,7 +37,13 @@ module Activities
         klass = SECTION_RENDERERS.fetch(source) { raise ArgumentError, "unknown source: #{source}" }
         events = load_events(source, date)
         body = klass.new.render(events)
-        @vault_writer.upsert_section(date: date, source: source, body: body, now: now)
+        if LOCAL_SOURCES.include?(source)
+          body = body.sub(/\A(## .+)$/) { "#{Regexp.last_match(1)} (#{@host})" }
+          @vault_writer.upsert_section(date: date, source: "#{source}@#{@host}", body: body, now: now,
+                                       legacy: source)
+        else
+          @vault_writer.upsert_section(date: date, source: source, body: body, now: now)
+        end
       end
     end
 
